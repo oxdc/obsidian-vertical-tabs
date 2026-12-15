@@ -2,7 +2,11 @@ import { usePlugin, useSettings } from "src/models/PluginContext";
 import { IconButton } from "./IconButton";
 import { Menu, Platform } from "obsidian";
 import { tabCacheStore } from "src/stores/TabCacheStore";
-import { sortStrategies } from "src/services/SortTabs";
+import {
+	sectionDividers,
+	sortStrategies,
+	sortStrategyOptions,
+} from "src/services/SortTabs";
 import { useViewState } from "src/models/ViewState";
 import { EVENTS } from "src/constants/Events";
 import { REFRESH_TIMEOUT_LONG } from "src/constants/Timeouts";
@@ -62,51 +66,14 @@ export const NavigationHeader = (props: NavigationHeaderProps) => {
 	};
 
 	const sortMenu = new Menu();
-	sortMenu.addItem((item) => {
-		item.setTitle("Disable").onClick(() => setSortStrategy(null));
-	});
-	sortMenu.addItem((item) => {
-		item.setTitle("Title name (A to Z)")
-			.onClick(() => setSortStrategy(sortStrategies.titleAToZ))
-			.setChecked(sortStrategy === sortStrategies.titleAToZ);
-	});
-	sortMenu.addItem((item) => {
-		item.setTitle("Title name (Z to A)")
-			.onClick(() => setSortStrategy(sortStrategies.titleZToA))
-			.setChecked(sortStrategy === sortStrategies.titleZToA);
-	});
-	sortMenu.addSeparator();
-	sortMenu.addItem((item) => {
-		item.setTitle("Pinned at top")
-			.onClick(() => setSortStrategy(sortStrategies.pinnedAtTop))
-			.setChecked(sortStrategy === sortStrategies.pinnedAtTop);
-	});
-	sortMenu.addItem((item) => {
-		item.setTitle("Pinned at bottom")
-			.onClick(() => setSortStrategy(sortStrategies.pinnedAtBottom))
-			.setChecked(sortStrategy === sortStrategies.pinnedAtBottom);
-	});
-	sortMenu.addSeparator();
-	sortMenu.addItem((item) => {
-		item.setTitle("Recent on top")
-			.onClick(() => setSortStrategy(sortStrategies.recentOnTop))
-			.setChecked(sortStrategy === sortStrategies.recentOnTop);
-	});
-	sortMenu.addItem((item) => {
-		item.setTitle("Recent on bottom")
-			.onClick(() => setSortStrategy(sortStrategies.recentOnBottom))
-			.setChecked(sortStrategy === sortStrategies.recentOnBottom);
-	});
-	sortMenu.addSeparator();
-	sortMenu.addItem((item) => {
-		item.setTitle("Oldest on top")
-			.onClick(() => setSortStrategy(sortStrategies.oldestOnTop))
-			.setChecked(sortStrategy === sortStrategies.oldestOnTop);
-	});
-	sortMenu.addItem((item) => {
-		item.setTitle("Oldest on bottom")
-			.onClick(() => setSortStrategy(sortStrategies.oldestOnBottom))
-			.setChecked(sortStrategy === sortStrategies.oldestOnBottom);
+	Object.entries(sortStrategyOptions).forEach(([key, title]) => {
+		const strategy = key === "none" ? null : sortStrategies[key];
+		if (sectionDividers.includes(key)) sortMenu.addSeparator();
+		sortMenu.addItem((item) => {
+			item.setTitle(title)
+				.onClick(() => setSortStrategy(strategy))
+				.setChecked(sortStrategy === strategy);
+		});
 	});
 
 	return (

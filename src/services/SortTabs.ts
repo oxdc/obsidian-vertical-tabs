@@ -58,6 +58,25 @@ export const sortStrategies: Record<string, SortStrategy> = {
 	oldestOnBottom: { compareFn: byFileCreationTime, reverse: true },
 };
 
+export const sortStrategyOptions: Record<string, string> = {
+	none: "Disable",
+	titleAToZ: "Title (A to Z)",
+	titleZToA: "Title (Z to A)",
+	pinnedAtTop: "Tab status (pinned first)",
+	pinnedAtBottom: "Tab status (pinned last)",
+	recentOnTop: "Tab status (recently opened first)",
+	recentOnBottom: "Tab status (recently opened last)",
+	oldestOnTop: "File created time (old to new)",
+	oldestOnBottom: "File created time (new to old)",
+};
+
+export const sectionDividers: string[] = [
+	"titleAToZ",
+	"pinnedAtTop",
+	"recentOnTop",
+	"oldestOnTop",
+];
+
 export function serializeSortStrategy(
 	strategy: SortStrategy | null | undefined
 ): string {

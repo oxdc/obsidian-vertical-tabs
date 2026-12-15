@@ -40,6 +40,7 @@ import { tabCacheStore } from "../stores/TabCacheStore";
 import {
 	serializeSortStrategy,
 	deserializeSortStrategy,
+	sortStrategyOptions,
 } from "../services/SortTabs";
 
 interface ToggleProps {
@@ -681,17 +682,6 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 		const currentValue = sortStrategy
 			? serializeSortStrategy(sortStrategy)
 			: "none";
-		const sortStrategyOptions: Record<string, string> = {
-			none: "Disable",
-			titleAToZ: "Title name (A to Z)",
-			titleZToA: "Title name (Z to A)",
-			pinnedAtTop: "Pinned at top/left",
-			pinnedAtBottom: "Pinned at bottom/right",
-			recentOnTop: "Recent on top/left",
-			recentOnBottom: "Recent on bottom/right",
-			oldestOnTop: "Oldest on top/left",
-			oldestOnBottom: "Oldest on bottom/right",
-		};
 		this.createDropdown(containerEl, {
 			name: "Tab sorting",
 			desc: "Sort tabs within each group using the selected strategy.",
