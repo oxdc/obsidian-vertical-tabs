@@ -58,7 +58,7 @@ export function addExtraHeaderButtons(
 	plugin: ObsidianVerticalTabs,
 ) {
 	removeExtraHeaderButtons(leaf);
-	const { rootSplit, leftSplit, rightSplit } = app.workspace;
+	const { rootSplit } = app.workspace;
 	if (!plugin.settings.autoHideHorizontalTabs) return;
 	if (leaf.getRoot() !== rootSplit) return;
 	if (!(leaf.view instanceof ItemView)) return;
@@ -75,7 +75,7 @@ export function addExtraHeaderButtons(
 				icon: "sidebar-toggle-button-icon",
 				title: "Toggle left sidebar",
 				cls: "vt-extra-left-sidebar-toggle",
-				onClick: () => leftSplit.toggle(),
+				onClick: () => app.workspace.leftSplit.toggle(),
 			}),
 		);
 	}
@@ -103,7 +103,7 @@ export function addExtraHeaderButtons(
 				icon: "sidebar-toggle-button-icon",
 				title: "Toggle right sidebar",
 				cls: "vt-extra-sidebar-toggle",
-				onClick: () => rightSplit.toggle(),
+				onClick: () => app.workspace.rightSplit.toggle(),
 			}),
 		);
 	}

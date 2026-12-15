@@ -442,9 +442,8 @@ export const useViewState = create<ViewState>()((set, get) => ({
 		const rightButton = workspace.rightSidebarToggleButtonEl;
 		const leftButtonClone = leftButton.cloneNode(true) as HTMLElement;
 		const rightButtonClone = rightButton.cloneNode(true) as HTMLElement;
-		const { leftSplit, rightSplit } = workspace;
-		const onClickLeftButton = () => leftSplit.toggle();
-		const onClickRightButton = () => rightSplit.toggle();
+		const onClickLeftButton = () => workspace.leftSplit.toggle();
+		const onClickRightButton = () => workspace.rightSplit.toggle();
 		leftButtonClone.classList.add("vt-mod-toggle");
 		rightButtonClone.classList.add("vt-mod-toggle");
 		leftButtonClone.addEventListener("click", onClickLeftButton);
