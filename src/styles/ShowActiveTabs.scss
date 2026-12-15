@@ -2,7 +2,7 @@ body.vt-show-active-tabs:not(.is-popout-window) {
 	.workspace-split.mod-root {
 		.workspace-tabs > .workspace-tab-header-container {
 			.workspace-tab-header {
-				&:not(.is-active) {
+				&:not(.is-active):not(:has(.mod-pinned)) {
 					display: none;
 				}
 

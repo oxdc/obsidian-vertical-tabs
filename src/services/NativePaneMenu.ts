@@ -30,7 +30,7 @@ export function addActionsToMenu(plugin: ObsidianVerticalTabs, menu: Menu) {
 	menu.addItem((item) => {
 		item.setSection("nav")
 			.setIcon("app-window")
-			.setTitle("Show active tabs only")
+			.setTitle("Show active and pinned tabs only")
 			.onClick(() => setSettings({ showActiveTabs: !showActiveTabs }))
 			.setChecked(showActiveTabs);
 	});

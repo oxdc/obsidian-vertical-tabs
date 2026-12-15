@@ -69,7 +69,7 @@ export const NavigationHeader = (props: NavigationHeaderProps) => {
 				<IconButton
 					icon="app-window"
 					action="toggle-tab"
-					tooltip="Show active tabs only"
+					tooltip="Show active and pinned tabs only"
 					onClick={toggleTabVisibility}
 					isActive={showActiveTabs}
 					isNavAction={true}

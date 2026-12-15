@@ -617,11 +617,9 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 
 		this.displayTabSortingOptions(group);
 
-		if (!this.plugin.settings.showActiveTabs) {
-			this.displayScrollableTabsToggle(group);
-			if (this.plugin.settings.scrollableTabs) {
-				this.displayScrollableTabsOptions(group);
-			}
+		this.displayScrollableTabsToggle(group);
+		if (this.plugin.settings.scrollableTabs) {
+			this.displayScrollableTabsOptions(group);
 		}
 	}
 
@@ -629,7 +627,7 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 		containerEl: HTMLElement | SettingGroup
 	) {
 		this.createToggle(containerEl, {
-			name: "Show active tabs only",
+			name: "Show active and pinned tabs only",
 			desc: "Hide inactive horizontal tabs to make workspace cleaner.",
 			value: this.plugin.settings.showActiveTabs,
 			onChange: (value) => {
@@ -1636,7 +1634,7 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 				heading: "Horizontal tab control",
 				items: [
 					{
-						name: "Show active tabs only",
+						name: "Show active and pinned tabs only",
 						desc: "Hide inactive horizontal tabs to make workspace cleaner.",
 						visible: () => !this.plugin.settings.backgroundMode,
 						control: { type: "toggle", key: "showActiveTabs" },
@@ -1671,23 +1669,18 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 					{
 						name: "Scrollable tabs",
 						desc: "Enable horizontal scrolling for tab headers when they exceed available width.",
-						visible: () => !this.plugin.settings.showActiveTabs,
 						control: { type: "toggle", key: "scrollableTabs" },
 					},
 					{
 						name: "Auto-center active tab",
 						desc: "Scroll the active tab to the center when it is not fully visible.",
-						visible: () =>
-							!this.plugin.settings.showActiveTabs &&
-							this.plugin.settings.scrollableTabs,
+						visible: () => this.plugin.settings.scrollableTabs,
 						control: { type: "toggle", key: "autoCenterActiveTab" },
 					},
 					{
 						name: "Tab minimum width",
 						desc: "Minimum width of each tab header in pixels.",
-						visible: () =>
-							!this.plugin.settings.showActiveTabs &&
-							this.plugin.settings.scrollableTabs,
+						visible: () => this.plugin.settings.scrollableTabs,
 						render: (setting) => {
 							this.setSlider(setting, {
 								value: {
