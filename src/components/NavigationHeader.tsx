@@ -2,11 +2,7 @@ import { usePlugin, useSettings } from "src/models/PluginContext";
 import { IconButton } from "./IconButton";
 import { Menu, Platform } from "obsidian";
 import { tabCacheStore } from "src/stores/TabCacheStore";
-import {
-	sectionDividers,
-	sortStrategies,
-	sortStrategyOptions,
-} from "src/services/SortTabs";
+import { addSortOptionsToMenu } from "src/services/SortTabs";
 import { useViewState } from "src/models/ViewState";
 import { EVENTS } from "src/constants/Events";
 import { REFRESH_TIMEOUT_LONG } from "src/constants/Timeouts";
@@ -27,7 +23,6 @@ export const NavigationHeader = (props: NavigationHeaderProps) => {
 	const useTabEditing = useSettings.use.useTabEditing();
 	const allowWorkspaceSplit = useSettings.use.allowWorkspaceSplitOnPhone();
 	const sortStrategy = tabCacheStore((state) => state.sortStrategy);
-	const { setSortStrategy } = tabCacheStore.getActions();
 	const { lockFocus, setAllCollapsed, setAllExpanded, scorllToActiveTab } =
 		useViewState();
 	const globalCollapseState = useViewState(
@@ -66,15 +61,7 @@ export const NavigationHeader = (props: NavigationHeaderProps) => {
 	};
 
 	const sortMenu = new Menu();
-	Object.entries(sortStrategyOptions).forEach(([key, title]) => {
-		const strategy = key === "none" ? null : sortStrategies[key];
-		if (sectionDividers.includes(key)) sortMenu.addSeparator();
-		sortMenu.addItem((item) => {
-			item.setTitle(title)
-				.onClick(() => setSortStrategy(strategy))
-				.setChecked(sortStrategy === strategy);
-		});
-	});
+	addSortOptionsToMenu(sortMenu);
 
 	return (
 		<div className="nav-header obsidian-vertical-tabs-toolbar">

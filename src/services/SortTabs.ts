@@ -1,4 +1,5 @@
-import { FileView, WorkspaceLeaf, WorkspaceParent } from "obsidian";
+import { FileView, Menu, WorkspaceLeaf, WorkspaceParent } from "obsidian";
+import { tabCacheStore } from "src/stores/TabCacheStore";
 import {
 	GroupViewType,
 	identifyGroupViewType,
@@ -76,6 +77,20 @@ export const sectionDividers: string[] = [
 	"recentOnTop",
 	"oldestOnTop",
 ];
+
+export function addSortOptionsToMenu(menu: Menu) {
+	const { sortStrategy } = tabCacheStore.getState();
+	const { setSortStrategy } = tabCacheStore.getActions();
+	Object.entries(sortStrategyOptions).forEach(([key, title]) => {
+		const strategy = key === "none" ? null : sortStrategies[key];
+		if (sectionDividers.includes(key)) menu.addSeparator();
+		menu.addItem((item) => {
+			item.setTitle(title)
+				.onClick(() => setSortStrategy(strategy))
+				.setChecked(sortStrategy === strategy);
+		});
+	});
+}
 
 export function serializeSortStrategy(
 	strategy: SortStrategy | null | undefined

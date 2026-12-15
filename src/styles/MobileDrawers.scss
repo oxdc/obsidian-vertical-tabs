@@ -1,3 +1,7 @@
 .workspace-drawer.is-hidden {
 	display: none !important;
 }
+
+body.has-native-chrome .obsidian-vertical-tabs-toolbar .nav-buttons-container {
+	display: none;
+}

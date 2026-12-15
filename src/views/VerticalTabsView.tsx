@@ -1,9 +1,10 @@
 import { StrictMode } from "react";
-import { View, WorkspaceLeaf } from "obsidian";
+import { Menu, View, WorkspaceLeaf } from "obsidian";
 import { Root, createRoot } from "react-dom/client";
 import { NavigationContainer } from "../components/NavigationContainer";
 import { PluginContext } from "../models/PluginContext";
 import ObsidianVerticalTabs from "../main";
+import { addActionsToMenu, isNativeInterface } from "../services/NativePaneMenu";
 
 export const VERTICAL_TABS_VIEW = "vertical-tabs";
 
@@ -26,6 +27,13 @@ export class VerticalTabsView extends View {
 
 	getDisplayText() {
 		return "Vertical tabs";
+	}
+
+	onPaneMenu(menu: Menu, source: string) {
+		super.onPaneMenu(menu, source);
+		if (source === "more-options" && isNativeInterface()) {
+			addActionsToMenu(this.plugin, menu);
+		}
 	}
 
 	async onOpen() {

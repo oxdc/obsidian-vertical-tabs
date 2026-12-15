@@ -623,9 +623,6 @@ export const Tab = memo(function Tab(props: TabProps) {
 				addMoveOptionsToMenu(submenu);
 				item.VTMenuAction = "move-tab";
 			});
-		} else {
-			menu.addSeparator();
-			addMoveOptionsToMenu(menu);
 		}
 		// Wiki links
 		menu.addSeparator();
