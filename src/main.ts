@@ -42,6 +42,7 @@ import {
 import { REFRESH_TIMEOUT_LONG } from "./constants/Timeouts";
 import { VERTICAL_TABS_ICON } from "./icon";
 import { getOpenFileOfLeaf } from "./services/GetTabs";
+import { EXCLUDE_LIST } from "./services/DeduplicateTab";
 import { managedLeafStore } from "./stores/ManagedLeafStore";
 import { isHoverEditorEnabled } from "./services/HoverEditorTabs";
 import { removeAllTabControlButtons } from "./services/TabControlButtons";
@@ -305,6 +306,7 @@ export default class ObsidianVerticalTabs extends Plugin {
 				if (!deduplicatePopupTabs && leaf.getRoot() === this.app.workspace.floatingSplit) return;
 				// prettier-ignore
 				if (deduplicateSameGroupTabs && leaf.parent.id !== target.parent.id) return;
+				if (EXCLUDE_LIST.has(leaf.view.getViewType())) return;
 				const leafFile = getOpenFileOfLeaf(this.app, leaf);
 				if (leafFile && leafFile.path === file.path) {
 					found = true;
@@ -392,14 +394,12 @@ export default class ObsidianVerticalTabs extends Plugin {
 								return fallback(this, file, openState);
 						}
 						if (openState) {
-							void modifyOpenFile(
+							return modifyOpenFile(
 								this,
 								file,
 								openState,
 								fallback
 							);
-						} else {
-							return fallback(this, file, openState);
 						}
 						return fallback(this, file, openState);
 					};

@@ -16,7 +16,7 @@ import { linkTasksStore } from "src/stores/LinkTaskStore";
 import { tabCacheStore } from "src/stores/TabCacheStore";
 import { isMobileDrawerOpen } from "./MobileDrawer";
 
-const EXCLUDE_LIST = new Set([
+export const EXCLUDE_LIST = new Set([
 	"outline",
 	"backlink",
 	"outgoing-link",
