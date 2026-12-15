@@ -16,13 +16,12 @@ import { linkTasksStore } from "src/stores/LinkTaskStore";
 import { tabCacheStore } from "src/stores/TabCacheStore";
 import { isMobileDrawerOpen } from "./MobileDrawer";
 
-const INCLUDE_LIST = new Set([
-	"markdown",
-	"canvas",
-	"image",
-	"video",
-	"pdf",
-	"bases",
+const EXCLUDE_LIST = new Set([
+	"outline",
+	"backlink",
+	"outgoing-link",
+	"localgraph",
+	"file-properties",
 ]);
 
 interface DeduplicateOptions {
@@ -128,8 +127,7 @@ export function deduplicateTab(
 	const skipLeaves = getLeaveIDsControlledByHoverEditor(app);
 	iterateTabs(app, options, (leaf) => {
 		if (skipLeaves.includes(leaf.id)) return;
-		const viewType = leaf.view.getViewType();
-		if (!INCLUDE_LIST.has(viewType)) return;
+		if (EXCLUDE_LIST.has(leaf.view.getViewType())) return;
 		if (leaf.parent?.isLinkedGroup && leaf.isLinkedFile) return;
 		const openFile = getOpenFileOfLeaf(app, leaf);
 		if (openFile === file) targetLeaves.push(leaf);
