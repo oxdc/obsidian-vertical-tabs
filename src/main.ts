@@ -294,12 +294,14 @@ export default class ObsidianVerticalTabs extends Plugin {
 				deduplicateSidebarTabs,
 				deduplicatePopupTabs,
 			} = this.settings;
-			if (!deduplicateTabs) return fallback(target, file, openState);
+			const { isManagedLeaf } = managedLeafStore.getState().actions;
+			if (!deduplicateTabs || isManagedLeaf(this.app, target))
+				return fallback(target, file, openState);
 			let found = false;
 			const callback = (leaf: WorkspaceLeaf) => {
 				if (leaf.id === target.id || found) return;
 				// prettier-ignore
-				if (managedLeafStore.getState().actions.isManagedLeaf(this.app, leaf)) return;
+				if (isManagedLeaf(this.app, leaf)) return;
 				// prettier-ignore
 				if (!deduplicateSidebarTabs && (leaf.getRoot() === this.app.workspace.leftSplit || leaf.getRoot() === this.app.workspace.rightSplit)) return;
 				// prettier-ignore
@@ -312,7 +314,8 @@ export default class ObsidianVerticalTabs extends Plugin {
 					found = true;
 					void fallback(leaf, file, openState);
 					this.app.workspace.setActiveLeaf(leaf, { focus: false });
-					safeDetach(target);
+					// prettier-ignore
+					if (target.view.getViewType() === "empty" || target.canNavigate()) safeDetach(target);
 				}
 			};
 			this.app.workspace.iterateAllLeaves(callback);

@@ -4,6 +4,7 @@ import {
 	isHoverEditorEnabled,
 	iterateLeavesControlledByHoverEditor,
 } from "../services/HoverEditorTabs";
+import { isLeafManagedByKPlex } from "../services/KPlexTabs";
 import { REFRESH_TIMEOUT_LONG } from "src/constants/Timeouts";
 import { Identifier } from "src/models/VTWorkspace";
 
@@ -44,7 +45,7 @@ export const managedLeafStore = createStoreWithActions<ManagedLeafStore>(
 				if (!updatedAt || now - updatedAt > updateInterval) {
 					get().actions.refresh(app);
 				}
-				return managedLeaves.has(leaf.id);
+				return managedLeaves.has(leaf.id) || isLeafManagedByKPlex(app, leaf);
 			},
 		},
 	})
