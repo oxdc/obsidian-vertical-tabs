@@ -8,7 +8,8 @@ body.vt-enable-tab-zoom .workspace-leaf.vt-apply-tab-zoom {
 	.markdown-preview-view,
 	.release-notes-view,
 	.document-replace,
-	.browser-content {
+	.browser-content,
+	.bases-view {
 		zoom: var(--vt-tab-zoom-factor);
 
 		& {
@@ -16,7 +17,8 @@ body.vt-enable-tab-zoom .workspace-leaf.vt-apply-tab-zoom {
 			.markdown-preview-view,
 			.release-notes-view,
 			.document-replace,
-			.browser-content {
+			.browser-content,
+			.bases-view {
 				zoom: 1;
 			}
 		}
