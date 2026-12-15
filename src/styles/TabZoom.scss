@@ -7,7 +7,6 @@ body.vt-enable-tab-zoom .workspace-leaf.vt-apply-tab-zoom {
 	.markdown-source-view,
 	.markdown-preview-view,
 	.release-notes-view,
-	.document-replace,
 	.browser-content,
 	.bases-view {
 		zoom: var(--vt-tab-zoom-factor);
@@ -16,7 +15,6 @@ body.vt-enable-tab-zoom .workspace-leaf.vt-apply-tab-zoom {
 			.markdown-source-view,
 			.markdown-preview-view,
 			.release-notes-view,
-			.document-replace,
 			.browser-content,
 			.bases-view {
 				zoom: 1;
@@ -57,11 +55,15 @@ body.vt-enable-tab-zoom .workspace-leaf.vt-apply-tab-zoom {
 
 	.browser-content
 		.reader-mode-content.is-readable-line-width
+		.markdown-preview-sizer,
+	.webviewer-content
+		.reader-mode-content.is-readable-line-width
 		.markdown-preview-sizer {
 		max-width: var(--vt-scaled-file-line-width);
 	}
 
-	.browser-content .error-notice {
+	.browser-content .error-notice,
+	.webviewer-content .error-notice {
 		max-width: var(--vt-scaled-file-line-width);
 	}
 }

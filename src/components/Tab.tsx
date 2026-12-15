@@ -333,32 +333,17 @@ export const Tab = memo(function Tab(props: TabProps) {
 	};
 
 	/* Commands - Zoom */
-	const addZoomOptionsToMenu = (
-		target: WorkspaceLeaf | WebviewerView,
-		menu: Menu
-	) => {
-		const _ZoomIn =
-			target instanceof WorkspaceLeaf
-				? () => zoomIn(target.view)
-				: () => target.zoomIn();
-		const _ZoomOut =
-			target instanceof WorkspaceLeaf
-				? () => zoomOut(target.view)
-				: () => target.zoomOut();
-		const _ResetZoom =
-			target instanceof WorkspaceLeaf
-				? () => resetZoom(target.view)
-				: () => target.zoomReset();
+	const addZoomOptionsToMenu = (menu: Menu) => {
 		menu.addItem((item) => {
-			item.setTitle("Zoom in").onClick(_ZoomIn);
+			item.setTitle("Zoom in").onClick(() => zoomIn(leaf.view));
 			item.VTMenuAction = "zoom-in";
 		});
 		menu.addItem((item) => {
-			item.setTitle("Zoom out").onClick(_ZoomOut);
+			item.setTitle("Zoom out").onClick(() => zoomOut(leaf.view));
 			item.VTMenuAction = "zoom-out";
 		});
 		menu.addItem((item) => {
-			item.setTitle("Reset zoom").onClick(_ResetZoom);
+			item.setTitle("Reset zoom").onClick(() => resetZoom(leaf.view));
 			item.VTMenuAction = "reset-zoom";
 		});
 	};
@@ -766,18 +751,12 @@ export const Tab = memo(function Tab(props: TabProps) {
 				// On desktop, we show zoom options in a submenu
 				menu.addItem((item) => {
 					item.setSection("zoom").setTitle("Zoom");
-					const submenu = item.setSubmenu();
-					if (isWebViewer) {
-						const view = leaf.view as WebviewerView;
-						addZoomOptionsToMenu(view, submenu);
-					} else {
-						addZoomOptionsToMenu(leaf, submenu);
-					}
+					addZoomOptionsToMenu(item.setSubmenu());
 					item.VTMenuAction = "zoom";
 				});
 			} else {
 				// On mobile, we add them directly to the parent menu (submenus are not supported)
-				addZoomOptionsToMenu(leaf, menu);
+				addZoomOptionsToMenu(menu);
 			}
 		}
 		// Show tab options

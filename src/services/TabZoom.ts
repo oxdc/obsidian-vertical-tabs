@@ -1,4 +1,5 @@
 import { App, ItemView, View } from "obsidian";
+import type { WebviewerView } from "obsidian-typings";
 
 export const ZOOM_STEP = 0.1;
 export const ZOOM_FACTOR_TOLERANCE = 0.01;
@@ -23,21 +24,33 @@ export function setZoomFactor(view: View, zoomFactor: number) {
 	});
 }
 
+function getNativeZoomTarget(view: View) {
+	if (view.getViewType() !== "webviewer") return null;
+	const webviewer = view as WebviewerView;
+	return webviewer.mode === "reader" ? null : webviewer;
+}
+
 export function zoomIn(view: View) {
+	const webviewer = getNativeZoomTarget(view);
+	if (webviewer) return webviewer.zoomIn();
 	const zoom = getZoomFactor(view) + ZOOM_STEP;
 	setZoomFactor(view, zoom);
 }
 
 export function zoomOut(view: View) {
+	const webviewer = getNativeZoomTarget(view);
+	if (webviewer) return webviewer.zoomOut();
 	const zoom = getZoomFactor(view) - ZOOM_STEP;
 	setZoomFactor(view, zoom);
 }
 
 export function resetZoom(view: View) {
+	const webviewer = getNativeZoomTarget(view);
+	if (webviewer) return webviewer.zoomReset();
 	setZoomFactor(view, 1);
 }
 
-const ZOOMABLE_VIEW_TYPES = ["markdown", "release-notes", "bases"];
+const ZOOMABLE_VIEW_TYPES = ["markdown", "release-notes", "bases", "webviewer"];
 const ZOOM_ACTION_CLASS = "vt-zoom-action";
 
 // prettier-ignore
