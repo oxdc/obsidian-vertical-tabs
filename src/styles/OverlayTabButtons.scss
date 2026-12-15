@@ -1,0 +1,41 @@
+body {
+	--vt-tab-buttons-width: calc(2 * (var(--icon-xs) + 2 * var(--size-2-1)) + var(--size-4-1));
+
+	.obsidian-vertical-tabs-container .tree-item.is-tab:not(.is-pinned) {
+		.tree-item-flair-outer {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			right: var(--size-4-1);
+			margin: 0;
+		}
+
+		&:hover .tree-item-self:not(.is-being-renamed) .tree-item-inner {
+			mask-image: linear-gradient(
+				to right,
+				#000 calc(100% - var(--vt-tab-buttons-width) - var(--size-4-4)),
+				transparent calc(100% - var(--vt-tab-buttons-width))
+			);
+		}
+	}
+}
+
+body.is-mobile {
+	.obsidian-vertical-tabs-container .tree-item.is-tab:not(.is-pinned) {
+		.tree-item-flair-outer {
+			position: static;
+			margin: calc(-1 * var(--size-4-1));
+		}
+
+		&:hover .tree-item-self:not(.is-being-renamed) .tree-item-inner {
+			mask-image: none;
+		}
+	}
+
+	&.vt-use-tab-editing .vertical-tabs:not(.editing-tabs) .obsidian-vertical-tabs-container .tree-item.is-tab {
+		.action-button[data-action="close"],
+		.action-button[data-action="edit"] {
+			display: none;
+		}
+	}
+}
