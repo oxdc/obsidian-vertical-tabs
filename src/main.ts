@@ -23,7 +23,10 @@ import {
 	validateAndNormalizeSettings,
 } from "./models/PluginSettings";
 import { around } from "monkey-around";
-import { ZOOM_FACTOR_TOLERANCE } from "./services/TabZoom";
+import {
+	ZOOM_FACTOR_TOLERANCE,
+	refreshZoomActions,
+} from "./services/TabZoom";
 import { hydrateViewState, useViewState } from "./models/ViewState";
 import { hydrateTabCacheStore } from "./stores/TabCacheStore";
 import { ObsidianVerticalTabsSettingTab } from "./views/SettingTab";
@@ -146,6 +149,7 @@ export default class ObsidianVerticalTabs extends Plugin {
 		}
 		removeAllTabControlButtons(this.app);
 		removeAllExtraHeaderButtons(this.app);
+		refreshZoomActions(this.app, false);
 		if (this.dragDetectionService) {
 			this.dragDetectionService.cleanup();
 			this.dragDetectionService = null;
@@ -193,6 +197,7 @@ export default class ObsidianVerticalTabs extends Plugin {
 		);
 
 		refreshExtraHeaderButtons(this.app, this);
+		refreshZoomActions(this.app, this.settings.enableTabZoom);
 		refreshSelfVisibilityLabels(this.app, this.settings.autoHideHorizontalTabs);
 
 		// Limit visible groups to 2 when allowWorkspaceSplitOnPhone is enabled on mobile

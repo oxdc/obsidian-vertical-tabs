@@ -5,6 +5,7 @@ import { EVENTS } from "src/constants/Events";
 import { REFRESH_TIMEOUT } from "src/constants/Timeouts";
 import { useViewState } from "src/models/ViewState";
 import { refreshExtraHeaderButtons } from "src/services/ExtraHeaderButtons";
+import { refreshZoomActions } from "src/services/TabZoom";
 import { clearSelfVisibilityLabels, refreshSelfVisibilityLabels } from "src/services/HorizontalTabVisibility";
 
 function registerHorizontalTabVisibilityEvents(plugin: ObsidianVerticalTabs) {
@@ -46,10 +47,10 @@ function registerUILabelingEvents(plugin: ObsidianVerticalTabs) {
 
 function registerExtraHeaderButtonEvents(plugin: ObsidianVerticalTabs) {
 	const workspace = plugin.app.workspace;
-	const refresh = debounce(
-		() => refreshExtraHeaderButtons(plugin.app, plugin),
-		REFRESH_TIMEOUT
-	);
+	const refresh = debounce(() => {
+		refreshExtraHeaderButtons(plugin.app, plugin);
+		refreshZoomActions(plugin.app, plugin.settings.enableTabZoom);
+	}, REFRESH_TIMEOUT);
 	plugin.registerEvent(workspace.on("layout-change", refresh));
 }
 
