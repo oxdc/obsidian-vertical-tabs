@@ -1,3 +1,59 @@
+# Vertical Tabs v0.19.1
+
+## 🎉 What's New:
+
+- **Improved per-tab zoom**: Per-tab zoom now works for Bases, and every supported tab type gets new zoom buttons. (#258)
+- **Optional auto-centering**: A new setting lets you turn off centering a partly hidden tab in the scrollable tab bar. (#256)
+
+## 🐛 Bug Fixes:
+
+- Fixed typing lag caused by tab layout updates (#244, #245). (Credit: @vitovt)
+- Fixed stuttering when dragging headings in the Outline (#254, #255). (Credit: @weijyun9008)
+- Fixed tabs not moving when switching tabs while sorting by recent use (#253). (Credit: @mdalurse)
+- Fixed tab number hints staying on screen after switching away from a window (#250). (Credit: @Mendi23)
+- Fixed opening a bookmark group leaving only one tab open when "Auto close ephemeral tabs" is on (#191).
+- Fixed "New group" doing nothing when the current tab is an empty new tab (#257).
+- Fixed tab deduplication closing the target tab when the same file is open in a linked sidebar view and "Deduplicate sidebar tabs" is on.
+- Fixed Feed layout notes showing only the title (edrickleong/obsidian-feed-bases#18).
+- Fixed Vertical Tabs actions sitting behind the native mobile controls (#261).
+- Fixed Vertical Tabs being draggable into the main editor area.
+
+## ✅ Improvements:
+
+- Tab sorting options are now more intuitive and consistent with Obsidian's defaults.
+- The close and rename buttons no longer take up empty space (#260).
+- "Auto hide horizontal tabs" now also works when Vertical Tabs is in the right sidebar (#247, #248). (Credit: @caezium)
+- When "Auto hide horizontal tabs" is on, Mission Control, the tab list, and the sidebar toggles now move to the view header (#194).
+- "Show active tabs only" now keeps pinned horizontal tabs on screen and works with scrollable tabs (#262).
+- Improved compatibility with Obsidian's native mobile UI.
+- Tab deduplication now covers more file view types.
+- Smart Navigation and Tab Deduplication now skip tabs managed by the K-Plex plugin.
+
+---
+
+# Vertical Tabs v0.19.0-beta-20260119
+
+## ✅ Improvements:
+
+- Resolved conflicts with plugins such as Omnisearch.
+
+---
+
+# Vertical Tabs v0.19.0-beta-20251224
+
+## 🎉 What's New:
+
+- **Background Mode support**: Mission Control View and Tab Sorting now fully support Background Mode.
+- **Tab sorting commands**: Sort tabs by title (A-Z/Z-A), pinned status, recency, or creation date. For example, you can place pinned tabs at the leftmost position.
+
+## ✅ Improvements:
+
+- **Vertical Tabs now respects your previous session state**: the sidebar no longer automatically opens or focuses when Obsidian starts (#186, #193, #197, #177).
+- Enhanced performance and stability across the plugin.
+- Improved settings validation and normalization.
+
+---
+
 # Vertical Tabs v0.18.6
 
 ## 🐛 Bug Fixes:
