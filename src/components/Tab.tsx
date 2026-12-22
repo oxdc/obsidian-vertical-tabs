@@ -24,6 +24,7 @@ import {
 	closeOthersInGroup,
 	closeTabsToBottomInGroup,
 	closeTabsToTopInGroup,
+	detachForUpdate,
 } from "src/services/CloseTabs";
 import { GroupCacheEntry, tabCacheStore } from "src/stores/TabCacheStore";
 import { useViewState, VIEW_CUE_PREV } from "src/models/ViewState";
@@ -215,7 +216,9 @@ export const Tab = memo(function Tab(props: TabProps) {
 	};
 	// closeTab detaches only unpinned tabs
 	const closeTab = () => {
-		if (!isPinned) leaf.detach();
+		if (isPinned) return;
+		plugin.restoreActiveTabBeforeClose(leaf);
+		leaf.detach();
 	};
 	// Convenience wrapper
 	const midClickCloseTab = (event: DivMouseEvent) => {
@@ -514,7 +517,7 @@ export const Tab = memo(function Tab(props: TabProps) {
 			item.setSection("close")
 				.setTitle("Close")
 				.setDisabled(isPinned)
-				.onClick(() => leaf.detach());
+				.onClick(closeTab);
 			item.VTMenuAction = "close";
 		});
 		menu.addItem((item) => {
@@ -582,7 +585,7 @@ export const Tab = memo(function Tab(props: TabProps) {
 				.setTitle("Move to new window")
 				.onClick(async () => {
 					await workspace.duplicateLeaf(leaf, "window");
-					leaf.detach();
+					detachForUpdate(leaf);
 				});
 			item.VTMenuAction = "move-to-new-window";
 		});
@@ -969,6 +972,9 @@ export const Tab = memo(function Tab(props: TabProps) {
 			<div
 				className="vt-tab-handle"
 				draggable
+				onClick={(event) => {
+					if (event.altKey && plugin.closeAcrossGroups) closeTab();
+				}}
 				onDragStart={handleFreeDrag}
 			/>
 			<div

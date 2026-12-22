@@ -39,6 +39,7 @@ import { linkTasksStore } from "./stores/LinkTaskStore";
 import { parseLink } from "./services/ParseLink";
 import {
 	SAFE_DETACH_TIMEOUT,
+	activateRecentTabAcrossGroups,
 	safeDetach,
 	TabClosingBehavior,
 } from "./services/CloseTabs";
@@ -73,6 +74,11 @@ import { refreshSelfVisibilityLabels } from "./services/HorizontalTabVisibility"
 export default class ObsidianVerticalTabs extends Plugin {
 	settings: Settings = DEFAULT_SETTINGS;
 	dragDetectionService: DragDetectionService | null = null;
+	private tabClick?: { target: string; active: string };
+
+	get closeAcrossGroups() {
+		return this.settings.tabClosingBehavior === TabClosingBehavior.ActiveRecentAcrossGroups;
+	}
 
 	async onload() {
 		this.register(patchPlatformCanSplit());
@@ -99,6 +105,13 @@ export default class ObsidianVerticalTabs extends Plugin {
 			display: "Vertical Tabs",
 		});
 		registerEvents(this);
+		// Capture before Obsidian activates the sidebar, including for the Close menu item.
+		this.registerDomEvent(
+			activeDocument,
+			"pointerdown",
+			(event) => this.handleTabPointerDown(event),
+			true
+		);
 		registerCommands(this);
 		await this.updateViewStates();
 		await this.patchViews();
@@ -111,6 +124,51 @@ export default class ObsidianVerticalTabs extends Plugin {
 				useViewState.getState().refreshToggleButtons(this.app);
 			}, REFRESH_TIMEOUT_LONG);
 		});
+	}
+
+	private handleTabPointerDown(event: PointerEvent) {
+		if (!this.closeAcrossGroups) return;
+		const el = event.target;
+		if (!(el instanceof Element) || el.closest(".vt-menu")) return;
+		this.tabClick = undefined;
+		const row = el.closest(".vt-tab-container");
+		const close = el.closest(
+			".mod-root .workspace-tab-header-inner-close-button"
+		);
+		if (!row && !close) return;
+		const workspace = this.app.workspace;
+		const active = workspace.getActiveViewOfType(View)?.leaf;
+		if (active?.getRoot() !== workspace.rootSplit) return;
+		if (row) {
+			const target = row.querySelector<HTMLElement>("[data-id]")?.dataset.id;
+			if (target) this.tabClick = { target, active: active.id };
+		} else if (
+			event.pointerType === "mouse" &&
+			event.button === 0 &&
+			active.tabHeaderEl &&
+			!active.tabHeaderEl.contains(el) &&
+			active.view.containerEl.contains(activeDocument.activeElement)
+		) {
+			// Keep the editor focused without canceling the native close click.
+			event.preventDefault();
+		}
+	}
+
+	restoreActiveTabBeforeClose(closing: WorkspaceLeaf) {
+		const workspace = this.app.workspace;
+		const click = this.tabClick;
+		this.tabClick = undefined;
+		if (!this.closeAcrossGroups || click?.target !== closing.id) return;
+		try {
+			if (!workspace.getActiveViewOfType(VerticalTabsView)) return;
+			const active = workspace.getLeafById(click.active);
+			if (active?.getRoot() !== workspace.rootSplit) return;
+			if (active !== useViewState.getState().latestActiveLeaf) return;
+			// A background close should leave the original editor ready for input.
+			workspace.setActiveLeaf(active, { focus: active !== closing });
+		} catch {
+			// Losing the previous view must not prevent the close.
+		}
 	}
 
 	async initialize() {
@@ -335,6 +393,18 @@ export default class ObsidianVerticalTabs extends Plugin {
 			// Only apply when closing the selected tab. Programmatic detaches
 			// (dedup, ephemeral cleanup, etc.) must not override selection. (#231)
 			if (targetIndex < 0 || parent.currentTab !== targetIndex) return;
+			if (this.closeAcrossGroups) {
+				try {
+					activateRecentTabAcrossGroups(
+						this.app,
+						target,
+						useViewState.getState().hiddenGroups
+					);
+				} catch {
+					// Let Obsidian handle the close if a view can't be inspected or focused.
+				}
+				return;
+			}
 			if (count <= 1) return;
 			switch (this.settings.tabClosingBehavior) {
 				case TabClosingBehavior.ActiveLeft:
@@ -415,7 +485,7 @@ export default class ObsidianVerticalTabs extends Plugin {
 				detach(old) {
 					return function (this: WorkspaceLeaf) {
 						modifyDetach(this);
-						old.call(this);
+						return old.call(this);
 					};
 				},
 				updateHeader(old) {

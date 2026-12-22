@@ -9,6 +9,7 @@ import {
 	WorkspaceSplit,
 } from "obsidian";
 import { moveTabToNewGroup } from "./MoveTab";
+import { detachForUpdate } from "./CloseTabs";
 import { Identifier } from "src/models/VTWorkspace";
 import { makeLeafNonEphemeral } from "./EphemeralTabs";
 import { useViewState } from "src/models/ViewState";
@@ -137,7 +138,7 @@ export class LinkedFolder {
 		if (!movedLeaf) return null;
 		const group = movedLeaf.parent;
 		if (!group) {
-			movedLeaf.detach();
+			detachForUpdate(movedLeaf);
 			return null;
 		}
 		this.newLeaf = movedLeaf;
@@ -176,10 +177,10 @@ export class LinkedFolder {
 			this.group.children.length > files.length
 		) {
 			this.group.children.slice(files.length).forEach((leaf) => {
-				leaf.detach();
+				detachForUpdate(leaf);
 			});
 		}
-		this.newLeaf?.detach();
+		if (this.newLeaf) detachForUpdate(this.newLeaf);
 		return true;
 	}
 }
