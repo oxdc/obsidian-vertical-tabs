@@ -6,8 +6,5 @@
 	"description": "Offer an alternative view that displays open tabs vertically, allowing users to group and organize tabs for a better navigation experience.",
 	"author": "oxdc",
 	"authorUrl": "https://github.com/oxdc",
-	"isDesktopOnly": false,
-	"fundingUrl": {
-		"Ko-fi": "https://ko-fi.com/oxdcq"
-	}
+	"isDesktopOnly": false
 }

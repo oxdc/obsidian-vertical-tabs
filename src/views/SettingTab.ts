@@ -1112,6 +1112,15 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 		});
 	}
 
+	// Support
+
+	private displaySupportSection(parentEl: HTMLElement) {
+		const group = this.createSettingGroup(parentEl, "Support");
+		this.displayBugReport(group);
+		this.displayDebugToolsToggle(group);
+		this.displayDebugToolsItem(group);
+	}
+
 	private async __displayUpdateCheckToggle(setting: Setting) {
 		setting.addToggle((toggle) =>
 			toggle
@@ -1147,117 +1156,91 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 		);
 	}
 
-	// Feedback and Bug Report
+	private displayBugReport(parentEl: HTMLElement | SettingGroup) {
+		this.createSetting(parentEl, (setting) => this.setDocButton(setting));
+		this.createSetting(parentEl, (setting) => this.setReportButton(setting));
+	}
 
-	private displaySupportSection(parentEl: HTMLElement) {
-		if (parentEl.querySelector(".vt-support")) return;
-		const containerEl = parentEl.createDiv({ cls: "vt-support" });
-		this.displayFeedbackContent(containerEl);
-		this.displayBugReport(containerEl);
+	private setDocButton(setting: Setting) {
+		setting
+			.setName("Online documentation")
+			.setDesc("Learn how to use Vertical Tabs.")
+			.addButton((button) => {
+				button.setButtonText("Visit").onClick(() => {
+					window.open(
+						"https://vertical-tabs-docs.oxdc.dev/",
+						"_blank",
+						"noopener noreferrer"
+					);
+				});
+			});
+	}
+
+	private setReportButton(setting: Setting) {
+		setting
+			.setName("Facing issues or have suggestions?")
+			.setDesc("Open an issue or start a discussion on GitHub.")
+			.addButton((button) => {
+				button.setButtonText("Report").onClick(() => {
+					window.open(
+						"https://github.com/oxdc/obsidian-vertical-tabs/issues/new/choose",
+						"_blank",
+						"noopener noreferrer"
+					);
+				});
+			});
+	}
+
+	private displayDebugToolsToggle(parentEl: HTMLElement | SettingGroup) {
+		this.createSetting(parentEl, (setting) => {
+			this.setDebugToolsToggle(setting);
+		});
+	}
+
+	private setDebugToolsToggle(setting: Setting) {
+		setting.setName("Show debugging tools").addToggle((toggle) => {
+			toggle.setValue(this.debugToolsVisible).onChange((value) => {
+				this.toggleDebugTools(value);
+			});
+		});
+	}
+
+	private toggleDebugTools(visible: boolean) {
+		this.debugToolsVisible = visible;
+		this.syncDebugToolsVisibility();
+		if (visible) {
+			this.containerEl.scrollTop =
+				this.containerEl.scrollHeight - this.containerEl.clientHeight;
+		}
+	}
+
+	private displayDebugToolsItem(parentEl: HTMLElement | SettingGroup) {
+		this.createSetting(parentEl, (setting) => {
+			this.renderDebugToolsItem(setting);
+		});
+	}
+
+	private renderDebugToolsItem(setting: Setting) {
+		setting.settingEl.empty();
+		setting.settingEl.addClass("vt-debug-tools-dummy");
+		const containerEl = setting.settingEl.createDiv({ cls: "vt-support" });
 		this.displayDebugTools(containerEl);
+		this.syncDebugToolsVisibility();
 	}
 
-	private displayFeedbackContent(parentEl: HTMLElement) {
-		parentEl.createDiv({ cls: "title", text: "Enjoying Vertical Tabs?" });
-		const buttons = parentEl.createDiv({ cls: "buttons" });
-		const kofiButton = buttons.createEl("a", {
-			href: "https://ko-fi.com/oxdcq",
-			attr: { id: "vt-support-btn-kofi", target: "_blank" },
-		});
-		kofiButton.createEl("img", {
-			attr: {
-				src: "https://storage.ko-fi.com/cdn/brandasset/v2/kofi_symbol.png",
-				width: "24",
-				border: "0",
-				style: "border: 0px; width: 24px; mix-blend-mode: multiply;",
-			},
-		});
-		kofiButton.createSpan({ text: "Buy me a coffee" });
-		const githubButton = buttons.createEl("a", {
-			href: "https://github.com/oxdc/obsidian-vertical-tabs",
-			attr: { id: "vt-support-btn-github", target: "_blank" },
-		});
-		githubButton.createEl("img", {
-			attr: {
-				src: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
-				width: "24",
-				border: "0",
-				style: "border: 0px; width: 24px; mix-blend-mode: multiply;",
-			},
-		});
-		githubButton.createSpan({ text: "Star on GitHub" });
-		parentEl.createDiv({
-			cls: "title",
-			text: "Be first to what's next?",
-		});
-		const betaButtons = parentEl.createDiv({ cls: "buttons" });
-		const joinButton = betaButtons.createEl("a", {
-			href: "https://vertical-tabs-docs.oxdc.dev/Beta-Versions/beta-program",
-			attr: { id: "vt-support-btn-beta", target: "_blank" },
-		});
-		const betaIcon = joinButton.createSpan({ cls: "vt-support-btn-icon" });
-		setIcon(betaIcon, "sparkles");
-		joinButton.createSpan({ text: "Join the Beta Program" });
-		const roadmapButton = betaButtons.createEl("a", {
-			href: "https://vertical-tabs-docs.oxdc.dev/roadmap",
-			attr: { id: "vt-support-btn-roadmap", target: "_blank" },
-		});
-		const roadmapIcon = roadmapButton.createSpan({
-			cls: "vt-support-btn-icon",
-		});
-		setIcon(roadmapIcon, "map");
-		roadmapButton.createSpan({ text: "View roadmap" });
-	}
-
-	private displayBugReport(parentEl: HTMLElement) {
-		const containerEl = parentEl.createDiv({ cls: "bug-report" });
-		containerEl.appendText("Facing issues or have suggestions? ");
-		containerEl.createEl("a", {
-			text: "Check out the documentation",
-			attr: {
-				href: "https://vertical-tabs-docs.oxdc.dev/",
-				target: "_blank",
-			},
-		});
-		containerEl.appendText(" or ");
-		containerEl.createEl("a", {
-			text: "Submit a report",
-			attr: {
-				href: "https://github.com/oxdc/obsidian-vertical-tabs/issues/new/choose",
-				target: "_blank",
-			},
-		});
-		containerEl.appendText(".");
+	private syncDebugToolsVisibility() {
+		const dummyEl = this.containerEl.querySelector<HTMLElement>(
+			".vt-debug-tools-dummy"
+		);
+		dummyEl?.toggleClass("is-hidden", !this.debugToolsVisible);
 	}
 
 	// Debugging Tools
 
 	private displayDebugTools(parentEl: HTMLElement) {
-		const toggleEl = parentEl.createDiv({ cls: "debugging-toggle" });
-		const toggleLabelEl = toggleEl.createSpan({
-			cls: "debugging-toggle-label",
-		});
-		const updateToggleLabel = () =>
-			toggleLabelEl.setText(
-				this.debugToolsVisible
-					? "Hide debugging tools"
-					: "Show debugging tools"
-			);
-		updateToggleLabel();
-
 		const containerEl = parentEl.createDiv({
 			cls: "debugging-helper",
 		});
-		if (!this.debugToolsVisible) containerEl.addClass("is-hidden");
-
-		toggleEl.onclick = () => {
-			this.debugToolsVisible = !this.debugToolsVisible;
-			containerEl.toggleClass("is-hidden", !this.debugToolsVisible);
-			updateToggleLabel();
-			// scroll to the bottom of the container
-			this.containerEl.scrollTop =
-				this.containerEl.scrollHeight - this.containerEl.clientHeight;
-		};
 
 		const diagnosticOutputEl = containerEl.createDiv({
 			cls: "idb-diagnostic-output is-hidden",
@@ -2007,17 +1990,29 @@ export class ObsidianVerticalTabsSettingTab extends PluginSettingTab {
 				],
 			},
 
-			// Support section
+			// Support
 			{
 				type: "group",
+				heading: "Support",
 				items: [
+					{
+						name: "Online documentation",
+						desc: "Learn how to use Vertical Tabs.",
+						render: (setting) => this.setDocButton(setting),
+					},
+					{
+						name: "Facing issues or have suggestions?",
+						desc: "Open an issue or start a discussion on GitHub.",
+						render: (setting) => this.setReportButton(setting),
+					},
+					{
+						name: "Show debugging tools",
+						render: (setting) => this.setDebugToolsToggle(setting),
+					},
 					{
 						name: "",
 						searchable: false,
-						render: (setting, group) => {
-							setting.settingEl.addClass("vt-dummy-item");
-							this.displaySupportSection(group.groupEl);
-						},
+						render: (setting) => this.renderDebugToolsItem(setting),
 					},
 				],
 			},

@@ -42,3 +42,13 @@
 .vt-dummy-item {
 	display: none;
 }
+
+.vt-debug-tools-dummy {
+	display: block;
+	border-top: none;
+	padding: 0;
+
+	&.is-hidden {
+		display: none;
+	}
+}
