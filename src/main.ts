@@ -130,14 +130,17 @@ export default class ObsidianVerticalTabs extends Plugin {
 		hydrateTabCacheStore();
 	}
 
-	async openVerticalTabs() {
+	async openVerticalTabs(reveal = false) {
 		try {
 			const leaf: WorkspaceLeaf | null =
 				this.app.workspace.getLeavesOfType(VERTICAL_TABS_VIEW)[0] ??
 				this.app.workspace.getLeftLeaf(false);
 			if (!leaf) return;
-			void leaf.setViewState({ type: VERTICAL_TABS_VIEW, active: false });
+			await leaf.setViewState({ type: VERTICAL_TABS_VIEW, active: reveal });
 			if (requireApiVersion("1.7.2")) await leaf.loadIfDeferred();
+			if (reveal) {
+				await this.app.workspace.revealLeaf(leaf);
+			}
 		} catch {
 			// do nothing
 		}
