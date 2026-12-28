@@ -107,7 +107,9 @@ export const tabCacheStore = useStoreWithActions<TabCacheStore>((set, get) => ({
 					.concat(saved)
 					.filter((id) => merged.includes(id))
 					.concat(merged.filter((id) => !saved.includes(id)));
-				saveGroupOrder(sorted);
+				// Persist group order only after the workspace is fully loaded to avoid
+				// incomplete saves that could overwrite the saved order.
+				if (app.workspace.layoutReady) saveGroupOrder(sorted);
 				const sortStrategy = state.sortStrategy ?? loadSortStrategy();
 				return {
 					...state,
