@@ -70,7 +70,11 @@ function openDatabase(dbName: string, storeNames: string[]): Promise<IDBDatabase
 }
 
 export class Table<T extends { id: string }> {
-	constructor(private storeName: string, private dbName: string, private allStoreNames: string[]) {}
+	constructor(
+		private storeName: string,
+		private dbName: string,
+		private allStoreNames: string[],
+	) {}
 
 	async get(id: string): Promise<T | undefined> {
 		const db = await openDatabase(this.dbName, this.allStoreNames);
@@ -182,6 +186,10 @@ export class Table<T extends { id: string }> {
 				db.close();
 				reject(new Error(transaction.error?.message || "Unknown error"));
 			};
+			transaction.onabort = () => {
+				db.close();
+				reject(new Error(transaction.error?.message || "Transaction aborted"));
+			};
 
 			for (const item of items) {
 				store.put(item);
@@ -199,54 +207,53 @@ export class Table<T extends { id: string }> {
 			const transaction = db.transaction([this.storeName], "readwrite");
 			const store = transaction.objectStore(this.storeName);
 
-			let completed = 0;
-			let hasError = false;
+			transaction.oncomplete = () => {
+				resolve();
+				db.close();
+			};
+			transaction.onerror = () => {
+				db.close();
+				reject(new Error(transaction.error?.message || "Unknown error"));
+			};
+			transaction.onabort = () => {
+				db.close();
+				reject(new Error(transaction.error?.message || "Transaction aborted"));
+			};
 
 			for (const id of ids) {
-				const request = store.delete(id);
-				request.onsuccess = () => {
-					completed++;
-					if (completed === ids.length && !hasError) {
-						resolve();
-						db.close();
-					}
-				};
-				request.onerror = () => {
-					hasError = true;
-					db.close();
-					reject(new Error(request.error?.message || "Unknown error"));
-				};
+				store.delete(id);
 			}
 		});
 	}
 
-	where(field: string) {
-		return {
-			anyOf: async (values: string[]): Promise<T[]> => {
-				if (values.length === 0) {
-					return [];
-				}
+	async bulkGet(ids: string[]): Promise<(T | undefined)[]> {
+		if (ids.length === 0) return [];
+		const db = await openDatabase(this.dbName, this.allStoreNames);
+		return new Promise((resolve, reject) => {
+			const transaction = db.transaction([this.storeName], "readonly");
+			const store = transaction.objectStore(this.storeName);
+			const results: (T | undefined)[] = new Array<T | undefined>(ids.length);
 
-				const db = await openDatabase(this.dbName, this.allStoreNames);
-				return new Promise((resolve, reject) => {
-					const transaction = db.transaction([this.storeName], "readonly");
-					const store = transaction.objectStore(this.storeName);
-					const request = store.getAll();
+			transaction.oncomplete = () => {
+				resolve(results);
+				db.close();
+			};
+			transaction.onerror = () => {
+				db.close();
+				reject(new Error(transaction.error?.message || "Unknown error"));
+			};
+			transaction.onabort = () => {
+				db.close();
+				reject(new Error(transaction.error?.message || "Transaction aborted"));
+			};
 
-					request.onsuccess = () => {
-						const all = request.result || [];
-						const filtered = all.filter((item: T) => values.includes(item[field as keyof T] as string));
-						resolve(filtered);
-						db.close();
-					};
-
-					request.onerror = () => {
-						db.close();
-						reject(new Error(request.error?.message || "Unknown error"));
-					};
-				});
-			},
-		};
+			ids.forEach((id, index) => {
+				const request = store.get(id);
+				request.onsuccess = () => {
+					results[index] = request.result as T | undefined;
+				};
+			});
+		});
 	}
 }
 

@@ -17,125 +17,133 @@ import {
 	VaultDB,
 } from "./TabMetadataDB";
 
-const LRU_CACHE_SIZE = 100;
+// An entry with only an id means the DB has no row for it.
+const isKnownEmpty = (metadata?: Metadata) => !!metadata && Object.keys(metadata).length === 1;
+const withoutKnownEmpty = <T extends Metadata>(metadata?: T) => (isKnownEmpty(metadata) ? undefined : metadata);
+
+type ReadTracker = { written: Set<Identifier>; cleared: boolean };
 
 class MetadataCache<T extends Metadata> {
-	private cache = new Map<Identifier, T>();
-	private lruQueue: Identifier[] = [];
+	private entries = new Map<Identifier, T>();
+	private pendingReads = new Set<ReadTracker>();
 
-	private updateLRU(id: Identifier) {
-		const index = this.lruQueue.indexOf(id);
-		if (index > -1) this.lruQueue.splice(index, 1);
-		this.lruQueue.push(id);
-		if (this.lruQueue.length > LRU_CACHE_SIZE) {
-			const evicted = this.lruQueue.shift();
-			if (evicted) this.cache.delete(evicted);
-		}
+	has(id: Identifier): boolean {
+		return this.entries.has(id);
 	}
 
 	get(id: Identifier): T | undefined {
-		const value = this.cache.get(id);
-		if (value) this.updateLRU(id);
-		return value;
+		return this.entries.get(id);
 	}
 
 	set(id: Identifier, value: T): void {
-		this.cache.set(id, value);
-		this.updateLRU(id);
+		this.entries.set(id, value);
+		this.markWritten(id);
 	}
 
 	delete(id: Identifier): void {
-		this.cache.delete(id);
-		const index = this.lruQueue.indexOf(id);
-		if (index > -1) this.lruQueue.splice(index, 1);
-	}
-
-	has(id: Identifier): boolean {
-		return this.cache.has(id);
+		this.entries.delete(id);
+		this.markWritten(id);
 	}
 
 	keys(): IterableIterator<Identifier> {
-		return this.cache.keys();
+		return this.entries.keys();
 	}
 
 	clear(): void {
-		this.cache.clear();
-		this.lruQueue = [];
+		this.entries.clear();
+		for (const read of this.pendingReads) read.cleared = true;
+	}
+
+	/** Runs a DB read. `isStale(id)` is true once the id was written or deleted after the read started. */
+	async track<R>(read: (isStale: (id: Identifier) => boolean) => Promise<R>): Promise<R> {
+		const tracker: ReadTracker = { written: new Set(), cleared: false };
+		this.pendingReads.add(tracker);
+		try {
+			return await read((id) => tracker.cleared || tracker.written.has(id));
+		} finally {
+			this.pendingReads.delete(tracker);
+		}
+	}
+
+	private markWritten(id: Identifier) {
+		for (const read of this.pendingReads) read.written.add(id);
 	}
 }
 
 class MetadataService {
 	private tabDataCache = new MetadataCache<TabMetadata>();
 	private groupDataCache = new MetadataCache<GroupMetadata>();
+	private app: App | null = null;
 	private db: VaultDB | null = null;
 
 	setApp(app: App) {
+		this.app = app;
 		this.db = createDB(app);
 	}
 
 	private get store(): VaultDB {
-		if (!this.db) {
-			throw new Error(
-				"[VerticalTabs] Database accessed before setApp was called."
-			);
-		}
+		if (!this.db) throw new Error("[VerticalTabs] Database accessed before setApp was called.");
 		return this.db;
 	}
 
 	private hasNotifiedError = false;
 
-	private handleError(operation: string, error: unknown, isMutation = false) {
+	private handleError(operation: string, error: unknown, isMutation = false, notApplied = false) {
 		console.error(`[VerticalTabs] IndexedDB ${operation} failed:`, error);
 		if (isMutation && !this.hasNotifiedError) {
 			this.hasNotifiedError = true;
 			new Notice(
-				"Vertical Tabs: failed to save tab/group customization to the database. " +
-					"Changes may be lost after restart. See the developer console for details.",
-				0
+				notApplied
+					? "Vertical Tabs: could not read tab/group customization from the database, " +
+							"so the change was not applied. See the developer console for details."
+					: "Vertical Tabs: failed to save tab/group customization to the database. " +
+							"Changes may be lost after restart. See the developer console for details.",
+				0,
 			);
 		}
+	}
+
+	/** Caches DB rows for uncached ids. Throws on DB errors. */
+	private async load<T extends Metadata>(cache: MetadataCache<T>, type: Table<T>, ids: Identifier[]): Promise<void> {
+		const toFetch = ids.filter((id) => !cache.has(id));
+		if (toFetch.length === 0) return;
+		await cache.track(async (isStale) => {
+			const rows = await type.bulkGet(toFetch);
+			toFetch.forEach((id, index) => {
+				if (!isStale(id)) cache.set(id, rows[index] ?? ({ id } as T));
+			});
+		});
 	}
 
 	private async get<T extends Metadata>(
 		cache: MetadataCache<T>,
 		type: Table<T>,
-		id: Identifier
+		id: Identifier,
 	): Promise<T | undefined> {
-		if (cache.has(id)) return cache.get(id);
+		if (cache.has(id)) return withoutKnownEmpty(cache.get(id));
 		try {
-			const metadata = await type.get(id);
-			if (metadata) cache.set(id, metadata);
-			return metadata;
+			await this.load(cache, type, [id]);
 		} catch (error) {
 			this.handleError("read", error);
 			return undefined;
 		}
+		return withoutKnownEmpty(cache.get(id));
 	}
 
 	private async batchGet<T extends Metadata>(
 		cache: MetadataCache<T>,
 		type: Table<T>,
-		ids: Identifier[]
+		ids: Identifier[],
 	): Promise<Map<Identifier, T>> {
-		const result = new Map<Identifier, T>();
-		const toFetch: Identifier[] = [];
-		for (const id of ids) {
-			const cached = cache.get(id);
-			if (cached) {
-				result.set(id, cached);
-			} else {
-				toFetch.push(id);
-			}
-		}
-		if (toFetch.length === 0) return result;
 		try {
-			const fetched = await type.where("id").anyOf(toFetch);
-			for (const metadata of fetched) {
-				result.set(metadata.id, metadata);
-				cache.set(metadata.id, metadata);
-			}
+			await this.load(cache, type, ids);
 		} catch (error) {
 			this.handleError("batch read", error);
+		}
+		const result = new Map<Identifier, T>();
+		for (const id of ids) {
+			const metadata = withoutKnownEmpty(cache.get(id));
+			if (metadata) result.set(id, metadata);
 		}
 		return result;
 	}
@@ -144,26 +152,28 @@ class MetadataService {
 		cache: MetadataCache<T>,
 		type: Table<T>,
 		id: Identifier,
-		data: PartialMetadata<T>
+		data: PartialMetadata<T>,
 	): Promise<T | undefined> {
-		const existing = cache.get(id) ?? (await type.get(id));
-		const fullMetadata = { ...existing, ...data, id } as T;
-		cache.set(id, fullMetadata);
 		try {
-			await type.put(fullMetadata);
-			return fullMetadata;
+			await this.load(cache, type, [id]);
 		} catch (error) {
-			this.handleError("write", error, true);
+			this.handleError("read before write", error, true, true);
 			return undefined;
 		}
+		const fullMetadata = { ...cache.get(id), ...data, id } as T;
+		cache.set(id, fullMetadata);
+		this.app?.workspace.requestSaveLayout();
+		try {
+			await type.put(fullMetadata);
+		} catch (error) {
+			this.handleError("write", error, true);
+		}
+		return fullMetadata;
 	}
 
-	private async delete<T extends Metadata>(
-		cache: MetadataCache<T>,
-		type: Table<T>,
-		id: Identifier
-	): Promise<void> {
-		cache.delete(id);
+	private async delete<T extends Metadata>(cache: MetadataCache<T>, type: Table<T>, id: Identifier): Promise<void> {
+		cache.set(id, { id } as T);
+		this.app?.workspace.requestSaveLayout();
 		try {
 			await type.delete(id);
 		} catch (error) {
@@ -174,12 +184,10 @@ class MetadataService {
 	private async cleanup<T extends Metadata>(
 		cache: MetadataCache<T>,
 		type: Table<T>,
-		activeIDs: Identifier[]
+		activeIDs: Identifier[],
 	): Promise<void> {
 		for (const id of cache.keys()) {
-			if (!activeIDs.includes(id)) {
-				cache.delete(id);
-			}
+			if (!activeIDs.includes(id)) cache.delete(id);
 		}
 		try {
 			const allMetadata = await type.toArray();
@@ -205,7 +213,7 @@ class MetadataService {
 	}
 
 	async deleteTabMetadata(id: Identifier): Promise<void> {
-		return this.delete(this.tabDataCache, this.store.tabMetadata, id);
+		await this.delete(this.tabDataCache, this.store.tabMetadata, id);
 	}
 
 	async cleanupStaleTabMetadata(activeIDs: Identifier[]): Promise<void> {
@@ -225,15 +233,11 @@ class MetadataService {
 	}
 
 	async deleteGroupMetadata(id: Identifier): Promise<void> {
-		return this.delete(this.groupDataCache, this.store.groupMetadata, id);
+		await this.delete(this.groupDataCache, this.store.groupMetadata, id);
 	}
 
 	async cleanupStaleGroupMetadata(activeIDs: Identifier[]): Promise<void> {
-		await this.cleanup(
-			this.groupDataCache,
-			this.store.groupMetadata,
-			activeIDs
-		);
+		await this.cleanup(this.groupDataCache, this.store.groupMetadata, activeIDs);
 	}
 
 	async clearAllMetadata(): Promise<void> {
