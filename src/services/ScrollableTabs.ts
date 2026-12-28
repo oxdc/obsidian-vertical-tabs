@@ -51,11 +51,13 @@ export const createActiveTabScroller = () => {
 				const containerRect = container.getBoundingClientRect();
 				if (!headerRect.width || !headerRect.height) return;
 				if (!containerRect.width || !containerRect.height) return;
+				// Treat sub-pixel layout rounding at the container edges as visible.
+				const edgeTolerance = 1;
 				const isVisible =
-					headerRect.left >= containerRect.left &&
-					headerRect.right <= containerRect.right &&
-					headerRect.top >= containerRect.top &&
-					headerRect.bottom <= containerRect.bottom;
+					headerRect.left >= containerRect.left - edgeTolerance &&
+					headerRect.right <= containerRect.right + edgeTolerance &&
+					headerRect.top >= containerRect.top - edgeTolerance &&
+					headerRect.bottom <= containerRect.bottom + edgeTolerance;
 				if (isVisible) return;
 				header.scrollIntoView({
 					behavior: "smooth",
