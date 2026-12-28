@@ -11,6 +11,7 @@ import { VERTICAL_TABS_VIEW } from "src/views/VerticalTabsView";
 import { REFRESH_TIMEOUT_LONG } from "src/constants/Timeouts";
 import { tabCacheStore } from "src/stores/TabCacheStore";
 import { runWithCanSplit } from "./PlatformCanSplit";
+import { detachForUpdate } from "./CloseTabs";
 
 export function reapplyEphemeralState(
 	leaf: WorkspaceLeaf,
@@ -106,7 +107,7 @@ export async function moveTabToNewGroup(
 	);
 	targetLeaf.setPinned(!!sourceLeaf.getViewState().pinned);
 	reapplyEphemeralState(targetLeaf, sourceLeaf.getEphemeralState());
-	sourceLeaf.detach();
+	detachForUpdate(sourceLeaf);
 	return targetLeaf;
 }
 
@@ -298,7 +299,7 @@ export async function moveMultipleTabsToNewGroup(
 	);
 	firstTargetLeaf.setPinned(!!firstSourceLeaf.getViewState().pinned);
 	reapplyEphemeralState(firstTargetLeaf, firstSourceLeaf.getEphemeralState());
-	firstSourceLeaf.detach();
+	detachForUpdate(firstSourceLeaf);
 
 	// Move remaining tabs to the new group
 	if (sortedSourceLeaves.length > 1) {

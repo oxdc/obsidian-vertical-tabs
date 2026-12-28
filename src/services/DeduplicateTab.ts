@@ -11,7 +11,7 @@ import { getOpenFileOfLeaf } from "./GetTabs";
 import { Identifier } from "src/models/VTWorkspace";
 import { DefaultRecord } from "src/utils/DefaultRecord";
 import { moveTab, reapplyEphemeralState } from "./MoveTab";
-import { safeDetach } from "./CloseTabs";
+import { detachForUpdate, safeDetach } from "./CloseTabs";
 import { linkTasksStore } from "src/stores/LinkTaskStore";
 import { tabCacheStore } from "src/stores/TabCacheStore";
 import { isMobileDrawerOpen } from "./MobileDrawer";
@@ -202,7 +202,7 @@ export function removeNewTabs() {
 		if (entry.group && entry.group.children.length > 1) {
 			entry.group.children.forEach((child) => {
 				if (child.view.getViewType() === "empty") {
-					child.detach();
+					detachForUpdate(child);
 				}
 			});
 		}
