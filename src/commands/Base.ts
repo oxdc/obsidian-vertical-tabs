@@ -8,7 +8,7 @@ export function registerOpenVerticalTabsCommand(plugin: ObsidianVerticalTabs) {
 			name: "Open",
 			callback: () => {
 				useSettings.getState().toggleBackgroundMode(plugin.app, false);
-				void plugin.openVerticalTabs();
+				void plugin.openVerticalTabs(true);
 			},
 		}),
 	];
